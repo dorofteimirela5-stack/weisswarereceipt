@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Bon plutitor</title>
+  <style>
+    :root {
+      --bg: #f4eadb;
+      --surface: rgba(255, 252, 247, 0.9);
+      --paper: #fffdfa;
+      --ink: #1f2330;
+      --muted: #697285;
+      --line: rgba(31, 35, 48, 0.1);
+      --accent: #d76338;
+      --accent-soft: rgba(215, 99, 56, 0.12);
+      --green-soft: rgba(86, 111, 92, 0.1);
+      --shadow: 0 20px 56px rgba(74, 49, 22, 0.16);
+      --sans: "Manrope", "Segoe UI", sans-serif;
+      --mono: "IBM Plex Mono", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: var(--sans);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top, rgba(255,255,255,0.9), transparent 30%),
+        linear-gradient(180deg, #f8f2e9 0%, #ecdcc5 100%);
+    }
+
+    body {
+      min-height: 100vh;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px calc(28px + env(safe-area-inset-bottom));
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      min-height: min(760px, calc(100vh - 40px));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
+      border-radius: 32px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .stage::before,
+    .stage::after {
+      content: "";
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      filter: blur(26px);
+      pointer-events: none;
+      opacity: 0.5;
+    }
+
+    .stage::before {
+      top: -90px;
+      right: -80px;
+      background: rgba(215, 99, 56, 0.18);
+    }
+
+    .stage::after {
+      bottom: -100px;
+      left: -90px;
+      background: rgba(86, 111, 92, 0.14);
+    }
+
+    .home,
+    .wizard,
+    .done {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+    }
+
+    .wizard,
+    .done {
+      display: none;
+    }
+
+    .wizard.active,
+    .done.active {
+      display: block;
+      animation: rise 180ms ease;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .home {
+      display: grid;
+      place-items: center;
+      gap: 14px;
+    }
+
+    .home-note {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.55;
+      max-width: 24ch;
+      margin: 0 auto;
+    }
+
+    .receipt {
+      appearance: none;
+      width: min(100%, 292px);
+      border: 1px dashed rgba(31, 35, 48, 0.18);
+      border-radius: 24px;
+      padding: 22px 18px 18px;
+      background: rgba(255, 253, 249, 0.98);
+      box-shadow: 0 24px 48px rgba(78, 55, 27, 0.16);
+      cursor: pointer;
+      transform: rotate(-4deg);
+      transition: transform 160ms ease, box-shadow 160ms ease;
+      text-align: left;
+    }
+
+    .receipt:hover,
+    .receipt:focus-visible {
+      transform: translateY(-3px) rotate(-3deg);
+      box-shadow: 0 30px 60px rgba(78, 55, 27, 0.22);
+      outline: none;
+    }
+
+    .receipt::before {
+      content: "";
+      display: block;
+      height: 4px;
+      margin-bottom: 14px;
+      border-radius: 999px;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(31, 35, 48, 0.14) 0 8px,
+        transparent 8px 14px
+      );
+    }
+
+    .receipt-tag {
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .receipt-title {
+      margin: 10px 0 12px;
+      font-size: clamp(1.7rem, 6vw, 2.2rem);
+      line-height: 0.96;
+      letter-spacing: -0.05em;
+      font-weight: 900;
+    }
+
+    .receipt-lines {
+      display: grid;
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+
+    .receipt-lines span {
+      display: block;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(31,35,48,0.12), rgba(31,35,48,0.05));
+    }
+
+    .receipt-lines span:nth-child(1) { width: 82%; }
+    .receipt-lines span:nth-child(2) { width: 94%; }
+    .receipt-lines span:nth-child(3) { width: 68%; }
+
+    .receipt-action {
+      display: block;
+      width: 100%;
+      border-radius: 14px;
+      padding: 13px 14px;
+      text-align: center;
+      background: linear-gradient(135deg, var(--accent) 0%, #ef9d5f 100%);
+      color: white;
+      font-weight: 800;
+    }
+
+    .question-card,
+    .done-card {
+      width: 100%;
+      padding: 22px;
+      border-radius: 26px;
+      background: rgba(255,255,255,0.82);
+      border: 1px solid var(--line);
+      box-shadow: 0 12px 32px rgba(67, 47, 23, 0.08);
+    }
+
+    .step-pill {
+      display: inline-flex;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.74rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .question {
+      margin: 0 0 8px;
+      font-size: clamp(1.55rem, 6vw, 2rem);
+      line-height: 1.04;
+      letter-spacing: -0.05em;
+    }
+
+    .copy {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.6;
+    }
+
+    .field,
+    .field-area {
+      width: 100%;
+      border: 1px solid rgba(31, 35, 48, 0.12);
+      border-radius: 18px;
+      background: rgba(255,255,255,0.94);
+      color: var(--ink);
+      font: inherit;
+      padding: 16px;
+    }
+
+    .field {
+      min-height: 58px;
+      font-size: 1.02rem;
+    }
+
+    .field-area {
+      min-height: 132px;
+      resize: vertical;
+      font-size: 1rem;
+    }
+
+    .field:focus,
+    .field-area:focus {
+      outline: none;
+      border-color: rgba(215, 99, 56, 0.46);
+      box-shadow: 0 0 0 4px rgba(215, 99, 56, 0.12);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .utility-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .attach-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 700;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .attach-btn svg {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 auto;
+    }
+
+    .attach-btn:hover,
+    .attach-btn:focus-visible {
+      color: var(--accent);
+      outline: none;
+    }
+
+    .thumb-note {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: right;
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 16px;
+      padding: 15px 16px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 160ms ease;
+    }
+
+    .btn:hover,
+    .btn:focus-visible {
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .btn.primary {
+      flex: 1;
+      background: linear-gradient(135deg, var(--accent) 0%, #ef9d5f 100%);
+      color: white;
+    }
+
+    .btn.secondary {
+      background: rgba(255,255,255,0.9);
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    .helper,
+    .status {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+
+    .done-card h2 {
+      margin: 0 0 8px;
+      font-size: 1.7rem;
+      line-height: 1.04;
+      letter-spacing: -0.05em;
+    }
+
+    .done-card p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .invoice-paper {
+      position: fixed;
+      left: -99999px;
+      top: 0;
+      width: 794px;
+      min-height: 1123px;
+      padding: 42px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .invoice-top {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 22px;
+      margin-bottom: 28px;
+    }
+
+    .seller-block h2 {
+      margin: 0 0 8px;
+      font-size: 2.2rem;
+      letter-spacing: -0.05em;
+    }
+
+    .seller-block p,
+    .client-block p,
+    .summary-box p {
+      margin: 0;
+      line-height: 1.55;
+    }
+
+    .meta-card {
+      padding: 18px;
+      border-radius: 18px;
+      background: rgba(255, 246, 234, 0.86);
+      border: 1px solid rgba(31,35,48,0.08);
+    }
+
+    .meta-card strong,
+    .summary-box strong,
+    .totals-box strong {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+
+    .meta-line,
+    .total-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .meta-line {
+      padding: 4px 0;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+    }
+
+    .invoice-band {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 22px;
+      align-items: end;
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid rgba(31,35,48,0.09);
+    }
+
+    .invoice-band h3 {
+      margin: 0 0 8px;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+
+    .rechnung-title {
+      font-size: 3rem;
+      font-weight: 900;
+      letter-spacing: -0.06em;
+    }
+
+    .service-callout {
+      padding: 18px 20px;
+      margin-bottom: 24px;
+      border-radius: 18px;
+      background: var(--green-soft);
+      border: 1px solid rgba(77,111,84,0.14);
+    }
+
+    .service-callout strong {
+      display: block;
+      font-size: 1.05rem;
+    }
+
+    .service-callout:empty {
+      display: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 24px;
+    }
+
+    th, td {
+      padding: 14px 10px;
+      border-bottom: 1px solid rgba(31,35,48,0.08);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #60687a;
+    }
+
+    td:last-child,
+    th:last-child {
+      text-align: right;
+    }
+
+    .summary-row {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .invoice-media {
+      display: none;
+      justify-content: flex-end;
+      margin: 0 0 18px;
+    }
+
+    .invoice-media.active {
+      display: flex;
+    }
+
+    .invoice-media img {
+      max-width: 120px;
+      max-height: 120px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 1px solid rgba(31,35,48,0.08);
+    }
+
+    .summary-box,
+    .totals-box {
+      padding: 18px;
+      border-radius: 18px;
+      border: 1px solid rgba(31,35,48,0.08);
+    }
+
+    .summary-box {
+      background: rgba(255,247,236,0.8);
+    }
+
+    .totals-box {
+      background: rgba(255,255,255,0.9);
+    }
+
+    .total-line {
+      padding: 8px 0;
+    }
+
+    .total-line.grand {
+      margin-top: 8px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(31,35,48,0.1);
+      font-size: 1.18rem;
+      font-weight: 900;
+    }
+
+    .invoice-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      margin-top: 40px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(31,35,48,0.08);
+      color: #60687a;
+      font-size: 0.8rem;
+    }
+
+    .muted { color: #60687a; }
+
+    @media (max-width: 520px) {
+      .app {
+        padding: 0;
+      }
+
+      .stage {
+        min-height: 100vh;
+        max-width: none;
+        border-radius: 0;
+        padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
+      }
+
+      .receipt {
+        width: 100%;
+        max-width: 280px;
+      }
+
+      .question-card,
+      .done-card {
+        padding: 20px;
+        border-radius: 22px;
+      }
+
+      .actions {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+      }
+    }
+
+    @media print {
+      body { background: white; }
+      .app { display: none; }
+      .invoice-paper {
+        position: static;
+        width: 210mm;
+        min-height: 297mm;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="stage">
+      <section class="home" id="homeView">
+        <button class="receipt" id="receiptStart" type="button">
+          <div class="receipt-tag">Bon plutitor</div>
+          <div class="receipt-title">Apasa. Raspunzi. Gata.</div>
+          <div class="receipt-lines">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <div class="receipt-action">Factura noua</div>
+        </button>
+      </section>
+
+      <section class="wizard" id="wizardView">
+        <div class="question-card">
+          <div class="step-pill" id="stepPill">Pasul 1 din 4</div>
+          <h1 class="question" id="wizardQuestion">Pentru cine este factura?</h1>
+          <p class="copy" id="wizardCopy">Scrie numele clientului exact cum vrei sa apara.</p>
+          <input class="field" id="wizardInput" autocomplete="off">
+          <textarea class="field-area" id="wizardTextarea" style="display:none;"></textarea>
+          <div class="utility-row">
+            <button class="attach-btn" id="attachBtn" type="button" aria-label="Adauga poza">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <path d="M16 3h5v5"></path>
+                <path d="M10 14 21 3"></path>
+                <path d="M7.5 9.5a1.5 1.5 0 1 0 0-.01"></path>
+                <path d="m21 16-5-5L5 21"></path>
+              </svg>
+              <span>Poza</span>
+            </button>
+            <div class="thumb-note" id="attachmentNote">Fara poza</div>
+          </div>
+          <div class="actions">
+            <button class="btn secondary" id="backBtn" type="button">Inapoi</button>
+            <button class="btn primary" id="nextBtn" type="button">Continua</button>
+          </div>
+          <div class="helper" id="wizardHelper">Factura finala va fi in germana, cu data de azi.</div>
+        </div>
+        <input id="attachmentInput" type="file" accept="image/*" hidden>
+      </section>
+
+      <section class="done" id="doneView">
+        <div class="done-card">
+          <h2>Factura este pregatita</h2>
+          <p id="doneCopy">PDF-ul se descarca automat. Daca browserul opreste descarcarea, apasa din nou.</p>
+          <div class="actions">
+            <button class="btn primary" id="downloadAgain" type="button">Descarca PDF</button>
+            <button class="btn secondary" id="resetFlow" type="button">Alta factura</button>
+          </div>
+          <div class="status" id="statusText">Generez documentul...</div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <article class="invoice-paper" id="invoicePreview">
+    <div class="invoice-top">
+      <div class="seller-block">
+        <p style="color:#d76338;font-weight:800;margin:0 0 8px;">Kleinunternehmer · Osterreich</p>
+        <h2>Mihai Doroftei</h2>
+        <p class="muted">
+          Salzburger Strasse 43/4<br>
+          5280 Braunau am Inn<br>
+          Osterreich
+        </p>
+      </div>
+
+      <div class="meta-card">
+        <strong>Rechnungsdaten</strong>
+        <div class="meta-line"><span>Rechnungsnummer</span><span id="invoiceNumber">2026-0001</span></div>
+        <div class="meta-line"><span>Ausstellungsdatum</span><span id="issueDate">26.03.2026</span></div>
+        <div class="meta-line"><span>Leistungsdatum</span><span id="serviceDate">26.03.2026</span></div>
+      </div>
+    </div>
+
+    <div class="invoice-band">
+      <div class="client-block">
+        <h3>Kunde</h3>
+        <p id="clientNameOut">Noch nicht ausgefullt</p>
+        <p class="muted" id="clientAddressOut">Die Kundenadresse erscheint hier.</p>
+      </div>
+      <div class="rechnung-title">RECHNUNG</div>
+    </div>
+
+    <div class="service-callout">
+      <strong id="serviceHeadline">Noch kein Artikel eingetragen</strong>
+    </div>
+
+    <div class="invoice-media" id="invoiceMedia">
+      <img id="attachmentPreview" alt="Anhang zur Rechnung">
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Bezeichnung</th>
+          <th>Menge</th>
+          <th>Einzelpreis</th>
+          <th>Gesamt</th>
+        </tr>
+      </thead>
+      <tbody id="itemsTableBody">
+        <tr>
+          <td>-</td>
+          <td>1</td>
+          <td>0,00 EUR</td>
+          <td>0,00 EUR</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="summary-row">
+      <div class="summary-box">
+        <strong id="paymentTitle">Hinweis</strong>
+        <p id="paymentText">Bitte um Uberweisung ohne Abzug nach Erhalt der Rechnung.</p>
+        <p class="muted" style="margin-top:14px;">
+          Umsatzsteuerbefreit - Kleinunternehmer gem. § 6 Abs. 1 Z 27 UStG
+        </p>
+      </div>
+
+      <div class="totals-box">
+        <strong>Gesamtbetrag</strong>
+        <div class="total-line">
+          <span>Zwischensumme</span>
+          <span id="subtotalOut">0,00 EUR</span>
+        </div>
+        <div class="total-line">
+          <span>Umsatzsteuer</span>
+          <span>0,00 EUR</span>
+        </div>
+        <div class="total-line grand">
+          <span>Zu zahlen</span>
+          <span id="grandTotalOut">0,00 EUR</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="invoice-footer">
+      <span>PDF local generat in browser</span>
+      <span>Keine ausgewiesene Umsatzsteuer</span>
+    </div>
+  </article>
+
+  <script>
+    (function () {
+      const homeView = document.getElementById("homeView");
+      const wizardView = document.getElementById("wizardView");
+      const doneView = document.getElementById("doneView");
+      const startButton = document.getElementById("receiptStart");
+      const stepPill = document.getElementById("stepPill");
+      const wizardQuestion = document.getElementById("wizardQuestion");
+      const wizardCopy = document.getElementById("wizardCopy");
+      const wizardInput = document.getElementById("wizardInput");
+      const wizardTextarea = document.getElementById("wizardTextarea");
+      const wizardHelper = document.getElementById("wizardHelper");
+      const backBtn = document.getElementById("backBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const attachBtn = document.getElementById("attachBtn");
+      const attachmentInput = document.getElementById("attachmentInput");
+      const attachmentNote = document.getElementById("attachmentNote");
+      const downloadAgain = document.getElementById("downloadAgain");
+      const resetFlow = document.getElementById("resetFlow");
+      const statusText = document.getElementById("statusText");
+      const preview = document.getElementById("invoicePreview");
+
+      const out = {
+        invoiceNumber: document.getElementById("invoiceNumber"),
+        issueDate: document.getElementById("issueDate"),
+        serviceDate: document.getElementById("serviceDate"),
+        clientNameOut: document.getElementById("clientNameOut"),
+        clientAddressOut: document.getElementById("clientAddressOut"),
+        serviceHeadline: document.getElementById("serviceHeadline"),
+        itemsTableBody: document.getElementById("itemsTableBody"),
+        invoiceMedia: document.getElementById("invoiceMedia"),
+        attachmentPreview: document.getElementById("attachmentPreview"),
+        paymentTitle: document.getElementById("paymentTitle"),
+        paymentText: document.getElementById("paymentText"),
+        subtotalOut: document.getElementById("subtotalOut"),
+        grandTotalOut: document.getElementById("grandTotalOut"),
+        doneCopy: document.getElementById("doneCopy")
+      };
+
+      const state = {
+        currentStep: 0,
+        generatedInvoiceNumber: null,
+        attachmentName: "",
+        attachmentDataUrl: "",
+        items: [],
+        answers: {
+          clientName: "",
+          clientAddress: "",
+          serviceName: "",
+          unitPrice: "",
+          addMore: "",
+          paymentStatus: ""
+        }
+      };
+
+      const steps = [
+        {
+          key: "clientName",
+          type: "input",
+          question: "Pentru cine este factura?",
+          copy: "Scrie numele clientului exact cum vrei sa apara.",
+          helper: "Exemplu: Andrea Baier",
+          placeholder: "Andrea"
+        },
+        {
+          key: "clientAddress",
+          type: "textarea",
+          question: "Adresa clientului?",
+          copy: "Poti pune strada, numarul, codul postal si orasul pe linii separate.",
+          helper: "Exemplu: Hauptstrasse 7, 4020 Linz",
+          placeholder: "Strada, numar\nCod postal, oras\nTara"
+        },
+        {
+          key: "serviceName",
+          type: "input",
+          question: "Ce ai vandut?",
+          copy: "Scrie produsul sau serviciul simplu si clar.",
+          helper: "Exemplu: Siemens Kochfeld",
+          placeholder: "Siemens Kochfeld"
+        },
+        {
+          key: "unitPrice",
+          type: "input",
+          question: "Pret EUR?",
+          copy: "Scrie doar suma. Dupa asta se genereaza factura si PDF-ul.",
+          helper: "Exemplu: 220",
+          placeholder: "220"
+        },
+        {
+          key: "addMore",
+          type: "input",
+          question: "Mai adaugi un produs?",
+          copy: "Scrie da sau nu. Daca scrii da, mai apare inca un produs de completat.",
+          helper: "Poti scrie: da",
+          placeholder: "da / nu"
+        },
+        {
+          key: "paymentStatus",
+          type: "input",
+          question: "Cum a platit?",
+          copy: "Scrie cash, transfer sau neplatit. Daca este neplatit, factura cere plata.",
+          helper: "Exemplu: cash",
+          placeholder: "cash / transfer / neplatit"
+        }
+      ];
+
+      const today = new Date();
+      const isoToday = today.toISOString().slice(0, 10);
+      const germanDate = formatDate(isoToday);
+
+      out.invoiceNumber.textContent = peekNextInvoiceNumber(today);
+      out.issueDate.textContent = germanDate;
+      out.serviceDate.textContent = germanDate;
+
+      startButton.addEventListener("click", function () {
+        homeView.style.display = "none";
+        wizardView.classList.add("active");
+        renderStep();
+      });
+
+      nextBtn.addEventListener("click", function () {
+        if (!saveCurrentAnswer()) {
+          return;
+        }
+
+        if (steps[state.currentStep].key === "addMore") {
+          finalizeCurrentItem();
+          if (state.answers.addMore === "da") {
+            state.answers.addMore = "";
+            state.currentStep = 2;
+            renderStep();
+            return;
+          }
+          state.answers.addMore = "";
+          state.currentStep += 1;
+          renderStep();
+          return;
+        }
+
+        if (steps[state.currentStep].key === "paymentStatus") {
+          finishFlow();
+          return;
+        }
+
+        state.currentStep += 1;
+        renderStep();
+      });
+
+      backBtn.addEventListener("click", function () {
+        if (state.currentStep === 0) {
+          homeView.style.display = "grid";
+          wizardView.classList.remove("active");
+          return;
+        }
+        saveCurrentAnswer(false);
+        state.currentStep -= 1;
+        renderStep();
+      });
+
+      resetFlow.addEventListener("click", function () {
+        state.currentStep = 0;
+        state.generatedInvoiceNumber = null;
+        state.answers.clientName = "";
+        state.answers.clientAddress = "";
+        state.answers.serviceName = "";
+        state.answers.unitPrice = "";
+        state.answers.addMore = "";
+        state.answers.paymentStatus = "";
+        state.items = [];
+        state.attachmentName = "";
+        state.attachmentDataUrl = "";
+        attachmentInput.value = "";
+        attachmentNote.textContent = "Fara poza";
+        out.invoiceNumber.textContent = peekNextInvoiceNumber(today);
+        doneView.classList.remove("active");
+        homeView.style.display = "grid";
+        updatePreview();
+        statusText.textContent = "Poti face alta factura.";
+      });
+
+      downloadAgain.addEventListener("click", function () {
+        downloadPdf();
+      });
+
+      attachBtn.addEventListener("click", function () {
+        attachmentInput.click();
+      });
+
+      attachmentInput.addEventListener("change", function () {
+        const file = attachmentInput.files && attachmentInput.files[0];
+        if (!file) {
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function () {
+          state.attachmentName = file.name;
+          state.attachmentDataUrl = String(reader.result || "");
+          attachmentNote.textContent = "Poza: " + truncate(file.name, 16);
+          updatePreview();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      wizardInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          nextBtn.click();
+        }
+      });
+
+      function renderStep() {
+        const step = steps[state.currentStep];
+        const isTextarea = step.type === "textarea";
+
+        stepPill.textContent = "Pasul " + (state.currentStep + 1) + " din " + steps.length;
+        wizardQuestion.textContent = step.question;
+        wizardCopy.textContent = step.copy;
+        wizardHelper.textContent = step.helper;
+        backBtn.textContent = state.currentStep === 0 ? "Acasa" : "Inapoi";
+        nextBtn.textContent =
+          steps[state.currentStep].key === "paymentStatus"
+            ? "Genereaza factura"
+            : "Continua";
+
+        wizardInput.style.display = isTextarea ? "none" : "block";
+        wizardTextarea.style.display = isTextarea ? "block" : "none";
+
+        if (isTextarea) {
+          wizardTextarea.placeholder = step.placeholder;
+          wizardTextarea.value = state.answers[step.key];
+          setTimeout(function () { wizardTextarea.focus(); }, 0);
+        } else {
+          wizardInput.placeholder = step.placeholder;
+          wizardInput.value = state.answers[step.key];
+          wizardInput.inputMode = step.key === "unitPrice" ? "decimal" : "text";
+          setTimeout(function () { wizardInput.focus(); }, 0);
+        }
+      }
+
+      function saveCurrentAnswer(showError) {
+        const step = steps[state.currentStep];
+        const field = step.type === "textarea" ? wizardTextarea : wizardInput;
+        const value = field.value.trim();
+
+        if (!value) {
+          if (showError !== false) {
+            wizardHelper.textContent = "Completeaza raspunsul si apoi continua.";
+          }
+          field.focus();
+          return false;
+        }
+
+        if (step.key === "unitPrice" && normalizePrice(value) <= 0) {
+          if (showError !== false) {
+            wizardHelper.textContent = "Scrie un pret valid, de exemplu 220.";
+          }
+          field.focus();
+          return false;
+        }
+
+        if (step.key === "addMore") {
+          const normalizedChoice = normalizeChoice(value);
+          if (!normalizedChoice) {
+            if (showError !== false) {
+              wizardHelper.textContent = "Scrie da sau nu.";
+            }
+            field.focus();
+            return false;
+          }
+          state.answers.addMore = normalizedChoice;
+          return true;
+        }
+
+        if (step.key === "paymentStatus") {
+          const normalizedPayment = normalizePaymentStatus(value);
+          if (!normalizedPayment) {
+            if (showError !== false) {
+              wizardHelper.textContent = "Scrie cash, transfer sau neplatit.";
+            }
+            field.focus();
+            return false;
+          }
+          state.answers.paymentStatus = normalizedPayment;
+          updatePreview();
+          return true;
+        }
+
+        state.answers[step.key] = value;
+        updatePreview();
+        return true;
+      }
+
+      function updatePreview() {
+        const clientName = state.answers.clientName || "Noch nicht ausgefullt";
+        const clientAddress = state.answers.clientAddress
+          ? state.answers.clientAddress.split("\n").map(sanitize).join("<br>")
+          : "Die Kundenadresse erscheint hier.";
+        const pendingServiceName = state.answers.serviceName.trim();
+        const pendingUnitPrice = normalizePrice(state.answers.unitPrice);
+        const items = state.items.slice();
+
+        if (pendingServiceName && pendingUnitPrice > 0) {
+          items.push({
+            name: pendingServiceName,
+            price: pendingUnitPrice
+          });
+        }
+
+        const total = items.reduce(function (sum, item) {
+          return sum + item.price;
+        }, 0);
+
+        out.clientNameOut.textContent = clientName;
+        out.clientAddressOut.innerHTML = clientAddress;
+        out.serviceHeadline.textContent = items.length
+          ? items.map(function (item) { return item.name; }).join(", ")
+          : "Noch kein Artikel eingetragen";
+        out.itemsTableBody.innerHTML = buildRows(items);
+        updatePaymentBlock();
+        out.subtotalOut.textContent = formatMoney(total);
+        out.grandTotalOut.textContent = formatMoney(total);
+
+        if (state.attachmentDataUrl) {
+          out.invoiceMedia.classList.add("active");
+          out.attachmentPreview.src = state.attachmentDataUrl;
+        } else {
+          out.invoiceMedia.classList.remove("active");
+          out.attachmentPreview.removeAttribute("src");
+        }
+      }
+
+      function normalizePrice(value) {
+        if (!value) {
+          return 0;
+        }
+        const normalized = Number(String(value).replace(",", "."));
+        return Number.isFinite(normalized) ? Math.max(0, normalized) : 0;
+      }
+
+      function formatDate(iso) {
+        const parts = iso.split("-");
+        return parts[2] + "." + parts[1] + "." + parts[0];
+      }
+
+      function formatMoney(value) {
+        return new Intl.NumberFormat("de-AT", {
+          style: "currency",
+          currency: "EUR"
+        }).format(value || 0);
+      }
+
+      function sanitize(value) {
+        return value
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      function buildRows(items) {
+        if (!items.length) {
+          return "<tr><td>-</td><td>1</td><td>0,00 EUR</td><td>0,00 EUR</td></tr>";
+        }
+
+        return items.map(function (item) {
+          const safeName = sanitize(item.name);
+          const money = formatMoney(item.price);
+          return "<tr><td>" + safeName + "</td><td>1</td><td>" + money + "</td><td>" + money + "</td></tr>";
+        }).join("");
+      }
+
+      function normalizeChoice(value) {
+        const cleaned = value.trim().toLowerCase();
+        if (["da", "yes", "y", "d"].includes(cleaned)) {
+          return "da";
+        }
+        if (["nu", "no", "n"].includes(cleaned)) {
+          return "nu";
+        }
+        return "";
+      }
+
+      function normalizePaymentStatus(value) {
+        const cleaned = value.trim().toLowerCase();
+        if (["cash", "bar", "bargeld"].includes(cleaned)) {
+          return "cash";
+        }
+        if (["transfer", "uberweisung", "ueberweisung", "bank"].includes(cleaned)) {
+          return "transfer";
+        }
+        if (["neplatit", "unpaid", "offen", "nu", "open"].includes(cleaned)) {
+          return "unpaid";
+        }
+        return "";
+      }
+
+      function updatePaymentBlock() {
+        const status = state.answers.paymentStatus;
+
+        if (status === "cash") {
+          out.paymentTitle.textContent = "Zahlung";
+          out.paymentText.textContent = "Bereits bar bezahlt.";
+          return;
+        }
+
+        if (status === "transfer") {
+          out.paymentTitle.textContent = "Zahlung";
+          out.paymentText.textContent = "Per Uberweisung bezahlt.";
+          return;
+        }
+
+        out.paymentTitle.textContent = "Hinweis";
+        out.paymentText.textContent = "Bitte um Uberweisung ohne Abzug nach Erhalt der Rechnung.";
+      }
+
+      function truncate(value, maxLength) {
+        if (value.length <= maxLength) {
+          return value;
+        }
+        return value.slice(0, maxLength - 1) + "…";
+      }
+
+      function peekNextInvoiceNumber(date) {
+        const year = date.getFullYear();
+        const key = "invoice-seq-" + year;
+        const current = Number(localStorage.getItem(key) || "0") + 1;
+        return year + "-" + String(current).padStart(4, "0");
+      }
+
+      function reserveInvoiceNumber(date) {
+        const year = date.getFullYear();
+        const key = "invoice-seq-" + year;
+        const current = Number(localStorage.getItem(key) || "0") + 1;
+        localStorage.setItem(key, String(current));
+        return year + "-" + String(current).padStart(4, "0");
+      }
+
+      async function finishFlow() {
+        if (!state.generatedInvoiceNumber) {
+          state.generatedInvoiceNumber = reserveInvoiceNumber(today);
+          out.invoiceNumber.textContent = state.generatedInvoiceNumber;
+        }
+
+        wizardView.classList.remove("active");
+        doneView.classList.add("active");
+        out.doneCopy.textContent =
+          "Factura pentru " + state.answers.clientName + " este gata. PDF-ul se descarca local acum.";
+        statusText.textContent = "Generez documentul...";
+        await downloadPdf();
+      }
+
+      function finalizeCurrentItem() {
+        const name = state.answers.serviceName.trim();
+        const price = normalizePrice(state.answers.unitPrice);
+        const addMoreChoice = state.answers.addMore;
+
+        if (!name || price <= 0) {
+          return;
+        }
+
+        state.items.push({
+          name: name,
+          price: price
+        });
+
+        state.answers.serviceName = "";
+        state.answers.unitPrice = "";
+        state.answers.addMore = addMoreChoice;
+        updatePreview();
+      }
+
+      async function ensurePdfLibraries() {
+        if (window.jspdf && window.html2canvas) {
+          return;
+        }
+
+        await Promise.all([
+          loadScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"),
+          loadScript("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js")
+        ]);
+      }
+
+      function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+          const existing = document.querySelector('script[src="' + src + '"]');
+          if (existing) {
+            if (existing.dataset.loaded === "true") {
+              resolve();
+              return;
+            }
+            existing.addEventListener("load", resolve, { once: true });
+            existing.addEventListener("error", reject, { once: true });
+            return;
+          }
+
+          const script = document.createElement("script");
+          script.src = src;
+          script.async = true;
+          script.onload = function () {
+            script.dataset.loaded = "true";
+            resolve();
+          };
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
+
+      async function downloadPdf() {
+        try {
+          await ensurePdfLibraries();
+
+          const canvas = await window.html2canvas(preview, {
+            scale: 2,
+            backgroundColor: "#fffdfa",
+            useCORS: true
+          });
+
+          const img = canvas.toDataURL("image/png");
+          const pdf = new window.jspdf.jsPDF({
+            orientation: "portrait",
+            unit: "mm",
+            format: "a4"
+          });
+
+          const pageWidth = 210;
+          const pageHeight = 297;
+          const imgProps = pdf.getImageProperties(img);
+          const ratio = Math.min(pageWidth / imgProps.width, pageHeight / imgProps.height);
+          const width = imgProps.width * ratio;
+          const height = imgProps.height * ratio;
+          const x = (pageWidth - width) / 2;
+          const y = (pageHeight - height) / 2;
+
+          pdf.addImage(img, "PNG", x, y, width, height);
+          pdf.save(out.invoiceNumber.textContent + ".pdf");
+          statusText.textContent = "PDF descarcat. Poti face imediat alta factura.";
+        } catch (error) {
+          console.error(error);
+          statusText.textContent = "Nu am putut incarca librariile PDF. Foloseste printul browserului.";
+          window.print();
+        }
+      }
+
+      updatePreview();
+    }());
+  </script>
+</body>
+</html>
